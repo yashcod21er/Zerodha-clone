@@ -16,14 +16,13 @@ An enterprise-grade, full-stack clone of **Zerodha** (India's premier discount s
 
 ## 📑 Table of Contents
 
-- [Overview & Architecture](#-overview--architecture)
+- [Project Overview](#-project-overview)
 - [Key Features](#-key-features)
   - [1. Zerodha Marketing & Landing Portal (`/frontend`)](#1-zerodha-marketing--landing-portal-frontend)
   - [2. Kite Trading Platform (`/dashboard`)](#2-kite-trading-platform-dashboard)
   - [3. High-Performance Real-Time Engine (`/backend`)](#3-high-performance-real-time-engine-backend)
 - [Tech Stack](#-tech-stack)
 - [Repository Structure](#-repository-structure)
-- [System Architecture Diagram](#-system-architecture-diagram)
 - [Getting Started](#-getting-started)
   - [Prerequisites](#prerequisites)
   - [Cloning the Repository](#cloning-the-repository)
@@ -45,47 +44,12 @@ An enterprise-grade, full-stack clone of **Zerodha** (India's premier discount s
 
 ---
 
-## 🏛 Overview & Architecture
+## 🏛 Project Overview
 
 The application is structured as three cohesive services:
 1. **Frontend (Zerodha Web)**: Public-facing marketing website with educational resources, brokerage calculator, support tickets, product showcase, and onboarding.
 2. **Dashboard (Kite Web)**: Trading terminal featuring real-time index tickers (NIFTY 50, SENSEX), interactive watchlist, live order execution modal, holdings visualizer with Chart.js, position tracking, and fund management.
 3. **Backend API**: Secure REST API & Socket.IO server connecting to MongoDB Atlas and Twelve Data live financial feeds.
-
-```
-                    ┌─────────────────────────────────────────┐
-                    │            Client Browsers              │
-                    │   (Desktop / Tablet / Mobile Viewport)  │
-                    └────────────────────┬────────────────────┘
-                                         │
-                 ┌───────────────────────┴───────────────────────┐
-                 ▼                                               ▼
-   ┌───────────────────────────┐                   ┌───────────────────────────┐
-   │    Zerodha Landing SPA    │                   │   Kite Trading Terminal   │
-   │      (Port: 3000)         │                   │       (Port: 3001)        │
-   │  React 19 / Bootstrap 5   │                   │   React 18 / Material UI  │
-   └─────────────┬─────────────┘                   └─────────────┬─────────────┘
-                 │                                               │
-                 │              HTTP / REST Requests             │
-                 └───────────────────────┬───────────────────────┘
-                                         │
-                                         ▼
-                    ┌─────────────────────────────────────────┐
-                    │      Node.js / Express 5 API Server     │
-                    │               (Port: 3002)              │
-                    │  • Helmet & CORS Security               │
-                    │  • JWT & Cookie Auth Engine             │
-                    │  • Order Execution & Holdings Engine    │
-                    │  • Socket.IO WebSocket Server           │
-                    └────────────┬───────────────────┬────────┘
-                                 │                   │
-                     WebSocket   │                   │  Mongoose ODM
-                     Updates     ▼                   ▼
-                  ┌────────────────────┐   ┌────────────────────┐
-                  │  Twelve Data API   │   │   MongoDB Atlas    │
-                  │  (Market Feeds)    │   │ (Cloud Database)   │
-                  └────────────────────┘   └────────────────────┘
-```
 
 ---
 
@@ -229,53 +193,6 @@ Zerodha-clone/
 ├── render.yaml                      # Render Infrastructure as Code (Blueprint)
 ├── .gitignore                       # Git exclusions for dependencies & secrets
 └── README.md                        # Documentation
-```
-
----
-
-## 📐 System Architecture Diagram
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Trader as Trader (Browser)
-    participant Kite as Kite Dashboard (Port 3001)
-    participant API as Express API (Port 3002)
-    participant TwelveData as Twelve Data API
-    participant Mongo as MongoDB Atlas
-
-    Note over Trader,Kite: 1. Live Market Streaming
-    API->>TwelveData: Query Real-Time Indices (NIFTY / SENSEX)
-    TwelveData-->>API: Live Pricing & Changes
-    API-->>Kite: Socket.IO ("indicesUpdate")
-    Kite-->>Trader: Re-renders TopBar with Live Indicators
-
-    Note over Trader,Kite: 2. Placing an Order
-    Trader->>Kite: Clicks "BUY" or "SELL" on Stock
-    Kite->>Kite: Opens BuyActionWindow Modal
-    Trader->>Kite: Configures Quantity, Price (CNC/MIS, Market/Limit)
-    Trader->>Kite: Submits Order
-    Kite->>API: POST /newOrder { name, qty, price, mode, product, orderType }
-    
-    alt Mode == "SELL"
-        API->>Mongo: HoldingsModel.findOne({ name })
-        alt Insufficient Quantity or Not Owned
-            API-->>Kite: 400 Bad Request: "Cannot sell: Insufficient quantity"
-            Kite-->>Trader: Shows Error Toast Alert
-        else Sufficient Quantity
-            API->>Mongo: Decrement Quantity or Remove Holding
-            API->>Mongo: OrdersModel.create(orderPayload)
-            API-->>Kite: 201 Created: Order Confirmed
-        end
-    else Mode == "BUY"
-        API->>Mongo: Update existing Holding (VWAP) or Insert new Holding
-        API->>Mongo: OrdersModel.create(orderPayload)
-        API-->>Kite: 201 Created: Order Confirmed
-    end
-
-    Kite->>API: GET /allHoldings
-    API-->>Kite: Updated Holdings List
-    Kite-->>Trader: Real-Time UI & Doughnut Chart Update
 ```
 
 ---
