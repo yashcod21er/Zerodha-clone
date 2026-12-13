@@ -1,7 +1,10 @@
 const dotenv = require("dotenv");
 dotenv.config();
 
-const API_KEY = process.env.TWELVE_DATA_API_KEY || "e6b42bda40574495b4d930ed890c2077";
+const API_KEY = process.env.TWELVE_DATA_API_KEY || "";
+if (!API_KEY) {
+    console.warn("TWELVE_DATA_API_KEY is not set: market data will be simulated, not live.");
+}
 const BASE_URL = "https://api.twelvedata.com";
 
 // Base Watchlist Data with sensible Indian market starting values
@@ -67,6 +70,9 @@ async function fetchTwelveDataQuote(symbol) {
     if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
         return cached.data;
     }
+
+    // Without a key there is nothing to call
+    if (!API_KEY) return null;
 
     if (!canMakeApiCall()) {
         if (cached) return cached.data;
@@ -145,7 +151,9 @@ async function getWatchlistWithQuotes() {
             });
         } else {
             // Apply slight realistic tick simulation if market is active
-            const cachedItem = cache.quotes.get(item.name);
+            // Kept apart from real quotes, so a simulated price is never served as a live one
+            const simKey = `sim:${item.name}`;
+            const cachedItem = cache.quotes.get(simKey);
             let currentPrice = cachedItem ? cachedItem.data.price : item.price;
             
             // Random subtle tick (+/- 0.05%) to keep UI feeling alive
@@ -159,13 +167,13 @@ async function getWatchlistWithQuotes() {
                 isDown: item.isDown,
                 high: item.high,
                 low: item.low,
-                live: true,
-                source: "Twelve Data / Market Feed",
+                live: false,
+                source: "Simulated",
                 currency: "INR",
                 isGlobal: !!item.isGlobal,
             };
 
-            cache.quotes.set(item.name, { data: quoteObj, timestamp: Date.now() });
+            cache.quotes.set(simKey, { data: quoteObj, timestamp: Date.now() });
             results.push(quoteObj);
         }
     }
@@ -214,7 +222,7 @@ async function getIndices() {
             formattedPoints: sensexPoints.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
             formattedChange: (sensexChange >= 0 ? "+" : "") + sensexChange.toFixed(2) + " (" + (sensexPercent >= 0 ? "+" : "") + sensexPercent.toFixed(2) + "%)",
         },
-        source: "Twelve Data Market Feed",
+        source: "Simulated",
         lastUpdated: new Date().toISOString(),
     };
 
@@ -249,8 +257,7 @@ module.exports = {
     getStatus: () => ({
         provider: "Twelve Data",
         apiKeyConfigured: !!API_KEY,
-        maskedKey: API_KEY ? `${API_KEY.slice(0, 4)}...${API_KEY.slice(-4)}` : "None",
-        liveMode: true,
+        liveMode: !!API_KEY,
         callsInLastMinute: cache.rateLimitCounter.length,
         maxCallsPerMinute: MAX_CALLS_PER_MINUTE,
         cachedQuotesCount: cache.quotes.size,

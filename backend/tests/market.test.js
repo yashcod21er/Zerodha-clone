@@ -1,3 +1,7 @@
+// A fake key and a stubbed fetch: the tests never call Twelve Data
+process.env.TWELVE_DATA_API_KEY = 'test-key';
+global.fetch = jest.fn(async () => ({ json: async () => ({ code: 401, message: 'stubbed in tests' }) }));
+
 const request = require('supertest');
 const express = require('express');
 const marketRoutes = require('../routes/marketRoutes');
@@ -8,14 +12,15 @@ app.use(express.json());
 app.use('/market', marketRoutes);
 
 describe('Backend Twelve Data Market Service & Routes Tests', () => {
-    test('1. Market Status: returns active status with Twelve Data provider and masked API key', async () => {
+    test('1. Market Status: returns active status without exposing any part of the API key', async () => {
         const res = await request(app).get('/market/status');
 
         expect(res.status).toBe(200);
         expect(res.body.success).toBe(true);
         expect(res.body.status.provider).toBe('Twelve Data');
         expect(res.body.status.apiKeyConfigured).toBe(true);
-        expect(res.body.status.maskedKey).toMatch(/e6b4/);
+        expect(res.body.status).not.toHaveProperty('maskedKey');
+        expect(JSON.stringify(res.body)).not.toContain('test-key');
     });
 
     test('2. Indices Endpoint: returns formatted NIFTY 50 and SENSEX with points and change', async () => {
@@ -57,6 +62,25 @@ describe('Backend Twelve Data Market Service & Routes Tests', () => {
         expect(res.status).toBe(404);
         expect(res.body.success).toBe(false);
         expect(res.body.message).toMatch(/could not retrieve live quote/i);
+    });
+
+    test('6. No API key: never calls Twelve Data and marks prices as simulated', async () => {
+        delete process.env.TWELVE_DATA_API_KEY;
+        global.fetch.mockClear();
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+        let service;
+        jest.isolateModules(() => {
+            service = require('../services/marketService');
+        });
+        const watchlist = await service.getWatchlistWithQuotes();
+
+        expect(global.fetch).not.toHaveBeenCalled();
+        expect(watchlist.every((s) => s.live === false && s.source === 'Simulated')).toBe(true);
+        expect(await service.getDirectQuote('AAPL')).toBeNull();
+        expect(service.getStatus()).toMatchObject({ apiKeyConfigured: false, liveMode: false });
+        warn.mockRestore();
+        process.env.TWELVE_DATA_API_KEY = 'test-key';
     });
 
     test('5. Rate Limiting Protection: respects maximum calls per minute limit', () => {

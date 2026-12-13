@@ -19,13 +19,13 @@ services:
       - key: PORT
         value: 10000
       - key: MONGODB_URI
-        value: mongodb+srv://yashhogade6_db_user:PkY99RcjFfgWtV6u@zeodhaclonecluster.aqzxaxc.mongodb.net/zerodha?retryWrites=true&w=majority
+        sync: false
       - key: JWT_SECRET
-        value: zerodha_super_secure_jwt_secret_key_2026_98374218974
+        sync: false
       - key: JWT_EXPIRES_IN
         value: 7d
       - key: TWELVE_DATA_API_KEY
-        value: e6b42bda40574495b4d930ed890c2077
+        sync: false
       - key: CORS_ORIGIN
         value: "*"
 

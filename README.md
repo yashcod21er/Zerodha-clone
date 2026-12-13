@@ -301,7 +301,7 @@ cd Zerodha-clone
 | `MONGODB_URI` | MongoDB Atlas cluster connection string | `mongodb+srv://<user>:<password>@cluster.mongodb.net/zerodha` |
 | `JWT_SECRET` | Secret key used for signing JSON Web Tokens | `your_super_secret_jwt_key_2026` |
 | `JWT_EXPIRES_IN` | Validity duration of signed JWTs | `7d` |
-| `TWELVE_DATA_API_KEY` | API key for fetching real-time market data | `e6b42bda40574495b4d930ed890c2077` |
+| `TWELVE_DATA_API_KEY` | API key for fetching real-time market data | `your_twelve_data_api_key` |
 | `FRONTEND_URL` | Allowed origin URL for Zerodha Landing | `http://localhost:3000` |
 | `KITE_URL` | Allowed origin URL for Kite Dashboard | `http://localhost:3001` |
 
